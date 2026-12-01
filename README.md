@@ -4,10 +4,12 @@ Le jeu de phrases à trous entre potes, en temps réel, sur téléphone.
 
 1. Une phrase à trous s'affiche, par exemple *« Le pire truc à crier pendant l'amour : ___ »*.
 2. Tout le monde a **60 secondes** pour la compléter avec la pire connerie possible.
-3. Les réponses s'affichent de façon anonyme et chacun a **20 secondes** pour voter pour la plus drôle (on ne peut pas voter pour soi).
-4. **+100 points par vote**, **+200 points de bonus** si tout le monde a voté pour la même réponse, et **points doublés** à la dernière manche.
+3. Les réponses défilent **une par une**, anonymes, sur tous les écrans en même temps. Chacun a **7 secondes** pour voter **🔥 Excellent / 😐 Bof / 💩 Nul** (pas de vote sur sa propre phrase).
+4. Barème : **🔥 +100**, **😐 0**, **💩 −50**. **BANGER** (+200) quand tout le monde met 🔥. La dernière manche compte **double**.
+5. À la fin de la manche, on découvre qui a écrit quoi et le classement. L'hôte lance la manche suivante quand tout le monde est prêt.
+6. Fin de partie : **best-of** des meilleures phrases (et le flop 💩 de la soirée), puis le podium.
 
-De 3 à 10 joueurs. Modes : **Trash 🔥**, **Mix 🎲** ou **Tranquille 😇**. Parties de 3, 5 ou 10 manches.
+De 3 à 12 joueurs. Modes : **Trash 🔥**, **Mix 🎲** ou **Tranquille 😇**. Parties de 3, 5 ou 10 manches.
 
 ## Jouer en local
 

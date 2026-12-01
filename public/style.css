@@ -195,3 +195,50 @@ input.code-input { text-transform: uppercase; letter-spacing: 6px; font-family: 
 .waiting { text-align: center; padding: 10px 0 4px; }
 .waiting .big-emoji { animation: bob 1s infinite alternate ease-in-out; }
 @keyframes bob { to { transform: translateY(-8px) rotate(6deg); } }
+
+/* ---------- Défilé des phrases ---------- */
+.reveal-card {
+  background: var(--card); border-radius: var(--radius); padding: 26px 20px; margin: 6px 0 18px;
+  box-shadow: 0 6px 0 rgba(0,0,0,.25); border: 3px solid var(--card2);
+  animation: pop .35s cubic-bezier(.2,1.6,.4,1);
+}
+.reveal-card.done { animation: none; border-color: var(--yellow); }
+@keyframes pop { from { transform: scale(.85); opacity: 0; } }
+.sentence.big { font-size: 23px; line-height: 1.55; }
+
+.vote-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.vote-btn {
+  font: inherit; cursor: pointer; border: 3px solid transparent; border-radius: 16px;
+  padding: 14px 4px 12px; background: var(--card); color: var(--text);
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  box-shadow: 0 5px 0 rgba(0,0,0,.3); transition: transform .08s, opacity .15s;
+}
+.vote-btn:active { transform: translateY(3px); }
+.vote-btn .ve { font-size: 40px; line-height: 1; }
+.vote-btn .vl { font-weight: 800; font-size: 14px; }
+.vote-btn.on.v-fire { border-color: var(--yellow); background: #5a3a1a; }
+.vote-btn.on.v-meh { border-color: var(--cyan); background: var(--card2); }
+.vote-btn.on.v-poop { border-color: var(--pink); background: #4a1a3a; }
+.vote-btn.off { opacity: .35; }
+
+.mine-msg { text-align: center; font-size: 22px; font-weight: 800; padding: 10px 0; }
+.mine-msg .muted { font-size: 15px; font-weight: 600; }
+
+.tally { display: flex; gap: 8px; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
+.tally span {
+  background: var(--bg2); border-radius: 999px; padding: 6px 12px;
+  font-family: 'Bungee', sans-serif; font-size: 16px;
+}
+.reveal-card + .tally span { font-size: 24px; padding: 10px 18px; }
+.banger {
+  text-align: center; font-family: 'Bungee', sans-serif; font-size: 30px; color: var(--yellow);
+  margin-top: 14px; animation: pulse .4s infinite alternate;
+}
+.result .tally { justify-content: flex-start; }
+.pts.neg { color: var(--pink); }
+
+/* ---------- Best-of ---------- */
+.bestof-title { color: var(--yellow); margin-top: 6px; }
+.bestof-title.flop { color: var(--pink); }
+.bestof-author { font-size: 18px; margin: 0 0 6px; }
+.bestof-author b { color: var(--yellow); }

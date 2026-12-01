@@ -152,7 +152,7 @@
         <div class="setting">
           <label>Nombre de manches</label>
           <div class="seg">${seg('rounds', [[3, '3'], [5, '5'], [10, '10']])}</div>
-          <small>60 s pour écrire · 20 s pour voter · dernière manche à points doublés</small>
+          <small>60 s pour écrire · 7 s de vote par phrase · 🔥 +100 · 😐 0 · 💩 −50 · dernière manche x2</small>
         </div>
       </div>
       ${host
@@ -236,25 +236,41 @@
       `<span class="chip ${p[flag] ? 'done' : ''}">${p[flag] ? '✓ ' : ''}${esc(p.name)}</span>`).join('');
   }
 
-  function viewVoting() {
+  const VOTES = [['fire', '🔥', 'Excellent'], ['meh', '😐', 'Bof'], ['poop', '💩', 'Nul']];
+
+  function tallyHTML(t) {
+    return `<div class="tally">${VOTES.map(([k, e]) => `<span class="t-${k}">${e} ${t[k]}</span>`).join('')}</div>`;
+  }
+
+  function viewReveal() {
+    const r = S.reveal;
     const p = S.prompt;
-    const voted = !!S.myVote;
+    let bottom;
+    if (r.phase === 'tally') {
+      const banger = r.tally.fire >= 2 && r.tally.meh === 0 && r.tally.poop === 0;
+      bottom = `${tallyHTML(r.tally)}${banger ? '<div class="banger">BANGER 🔥🔥🔥</div>' : ''}`;
+    } else if (r.mine) {
+      bottom = '<div class="mine-msg">🤫 C\'est la tienne.<br><span class="muted">Garde ton sérieux…</span></div>';
+    } else {
+      bottom = `<div class="vote-btns">${VOTES.map(([k, e, label]) => `
+        <button class="vote-btn v-${k} ${r.myVote === k ? 'on' : ''} ${r.myVote && r.myVote !== k ? 'off' : ''}" data-k="${k}">
+          <span class="ve">${e}</span><span class="vl">${label}</span>
+        </button>`).join('')}</div>`;
+    }
     $app.innerHTML = `
-      ${roundHead()}
-      <div class="prompt">${sentence(p.text)}</div>
-      <h2 class="center">${voted ? 'A voté ! 🗳️' : 'Vote pour la plus drôle 👇'}</h2>
-      <div class="answers">
-        ${S.ballot.map((b) => `
-          <button class="answer ${b.mine ? 'mine' : ''} ${S.myVote === b.id ? 'chosen' : ''}" data-id="${b.id}" ${b.mine ? 'disabled' : ''}>
-            <div class="sentence">${sentence(p.text, b.parts)}</div>
-            ${b.mine ? '<span class="tag">C\'est ta réponse</span>' : S.myVote === b.id ? '<span class="tag">✓ Ton vote</span>' : ''}
-          </button>`).join('')}
+      <div class="round-head">
+        <div class="round-label">Phrase ${r.index + 1}/${r.total}${S.isFinalRound ? ' <span class="x2">· x2</span>' : ''}</div>
+        <div class="timer" id="timer"></div>
       </div>
-      <div class="card" style="margin-top:14px"><h3>Qui a voté</h3><div class="chips" id="chips"></div></div>`;
-    $app.querySelectorAll('.answer:not(.mine)').forEach((b) => {
-      b.onclick = () => socket.emit('vote', b.dataset.id);
+      <div class="timerbar"><div id="timerbar"></div></div>
+      <div class="reveal-card ${r.phase === 'tally' ? 'done' : ''}">
+        <div class="sentence big">${sentence(p.text, r.parts)}</div>
+      </div>
+      ${bottom}
+      ${r.phase === 'vote' ? `<p class="center muted">${r.votedCount}/${r.eligibleCount} ont voté</p>` : ''}`;
+    $app.querySelectorAll('.vote-btn').forEach((b) => {
+      b.onclick = () => socket.emit('vote', b.dataset.k);
     });
-    updateChips('voted');
   }
 
   function scoreboardHTML() {
@@ -263,33 +279,51 @@
     </ul>`;
   }
 
+  const signed = (n) => (n > 0 ? '+' : '') + n;
+
   function viewResults() {
-    const p = S.lastPrompt;
     const last = S.round >= S.settings.rounds;
-    const top = S.results[0];
     const res = S.results.length === 0
       ? '<div class="card center"><p>Personne n\'a répondu… Bande de lâches. 🐔</p></div>'
-      : S.results.map((r) => `
-        <div class="result ${top && r.votes > 0 && r.votes === top.votes ? 'win' : ''}">
-          <div class="sentence">${sentence(p.text, r.parts)}</div>
+      : S.results.map((r, i) => `
+        <div class="result ${r.points > 0 && r.points === S.results[0].points ? 'win' : ''}">
+          <div class="sentence">${sentence(r.promptText, r.parts)}</div>
           <div class="result-foot">
-            <span class="author">${r.votes > 0 && r.votes === top.votes ? '🏆 ' : ''}${esc(r.authorName)}${r.unanimous ? '<span class="unanimous">UNANIMITÉ !</span>' : ''}</span>
-            <span class="pts">+${r.points}</span>
+            <span class="author">${r.points > 0 && r.points === S.results[0].points ? '🏆 ' : ''}${esc(r.authorName)}${r.banger ? '<span class="unanimous">BANGER</span>' : ''}</span>
+            <span class="pts ${r.points < 0 ? 'neg' : ''}">${signed(r.points)}</span>
           </div>
-          <div class="voters">${r.votes} vote${r.votes > 1 ? 's' : ''}${r.voters.length ? ' · ' + r.voters.map(esc).join(', ') : ''}</div>
+          ${tallyHTML(r)}
         </div>`).join('');
 
     $app.innerHTML = `
-      <div class="round-head">
-        <div class="round-label">Résultats · manche ${S.round}/${S.settings.rounds}</div>
-        <div class="timer" id="timer"></div>
-      </div>
-      <div class="timerbar"><div id="timerbar"></div></div>
+      <div class="round-head"><div class="round-label">Fin de la manche ${S.round}/${S.settings.rounds}</div></div>
       ${res}
       <div class="card"><h3>Classement</h3>${scoreboardHTML()}</div>
       ${isHost()
-        ? `<button class="btn" id="next">${last ? '🏁 Classement final' : 'Manche suivante →'}</button>`
-        : `<p class="center muted">${last ? 'Classement final dans un instant…' : 'Manche suivante dans un instant…'}</p>`}`;
+        ? `<button class="btn" id="next">${last ? '🎬 Voir le best-of' : 'Manche suivante →'}</button>`
+        : `<p class="center muted">On attend que l'hôte lance la suite… 👑</p>`}`;
+    const $next = document.getElementById('next');
+    if ($next) $next.onclick = () => socket.emit('next');
+  }
+
+  function viewBestof() {
+    const { item, index, total } = S.bestof;
+    const title = item.kind === 'flop'
+      ? '💩 Le flop de la partie'
+      : item.rank === 1 ? '👑 La meilleure phrase de la partie' : `🏅 Numéro ${item.rank}`;
+    $app.innerHTML = `
+      <div class="round-head">
+        <div class="round-label">Best-of · ${index + 1}/${total}</div>
+        <div class="timer" id="timer"></div>
+      </div>
+      <div class="timerbar"><div id="timerbar"></div></div>
+      <h2 class="center bestof-title ${item.kind}">${title}</h2>
+      <div class="reveal-card done">
+        <div class="sentence big">${sentence(item.promptText, item.parts)}</div>
+      </div>
+      <p class="center bestof-author">${item.kind === 'flop' ? 'Signé' : 'Par'} <b>${esc(item.authorName)}</b>${item.banger ? ' <span class="unanimous">BANGER</span>' : ''}</p>
+      ${tallyHTML(item)}
+      ${isHost() ? `<button class="btn ghost" id="next">${index + 1 < total ? 'Suivant →' : 'Voir le podium 🏆'}</button>` : ''}`;
     const $next = document.getElementById('next');
     if ($next) $next.onclick = () => socket.emit('next');
   }
@@ -329,12 +363,14 @@
 
     let key = `${S.state}:${S.round}`;
     if (S.state === 'writing') key += ':' + (S.myAnswer ? 1 : 0);
+    if (S.state === 'reveal') key += `:${S.reveal.index}:${S.reveal.phase}:${S.reveal.myVote}:${S.reveal.votedCount}`;
+    if (S.state === 'bestof') key += ':' + S.bestof.index;
 
     // Pendant l'écriture, on ne reconstruit pas l'écran (sinon le texte tapé serait effacé)
     if (key === renderedKey && S.state === 'writing') { updateChips('answered'); return; }
     renderedKey = key;
 
-    ({ lobby: viewLobby, writing: viewWriting, voting: viewVoting, results: viewResults, final: viewFinal })[S.state]();
+    ({ lobby: viewLobby, writing: viewWriting, reveal: viewReveal, results: viewResults, bestof: viewBestof, final: viewFinal })[S.state]();
     tick();
   }
 
@@ -345,7 +381,7 @@
     const left = Math.max(0, deadline - Date.now());
     const sec = Math.ceil(left / 1000);
     $t.textContent = sec + 's';
-    $t.classList.toggle('hurry', sec <= 10 && S.state !== 'results');
+    $t.classList.toggle('hurry', S.state === 'writing' ? sec <= 10 : S.state === 'reveal' && S.reveal.phase === 'vote' && sec <= 3);
     if ($b) $b.style.width = (100 * left / duration) + '%';
   }
   setInterval(tick, 250);
@@ -369,6 +405,8 @@
   socket.on('state', (s) => {
     const wasNull = !S;
     S = s;
+    // le serveur a pu nous rendre une ancienne place (même pseudo) : on adopte son identifiant
+    if (s.me && s.me !== playerId) { playerId = s.me; store.set('bt_pid', playerId); }
     deadline = Date.now() + s.remaining;
     duration = s.phaseDuration || 1;
     store.set('bt_code', s.code);
